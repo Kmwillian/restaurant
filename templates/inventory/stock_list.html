@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+
+{% block title %}Inventory - Golden Marvel POS{% endblock %}
+{% block page_title %}Inventory Management{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-box-seam"></i> Stock Levels</h4>
+    <div>
+       <!-- Stock management available in Django Admin -->
+<a href="/admin/inventory/stock/" class="btn btn-primary" target="_blank">
+    <i class="bi bi-gear"></i> Manage in Admin
+</a>
+    </div>
+</div>
+
+<!-- Alert Summary -->
+<div class="row mb-3">
+    <div class="col-md-4">
+        <div class="alert alert-warning">
+            <strong><i class="bi bi-exclamation-triangle"></i> Low Stock:</strong> {{ low_stock_count }} items
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="alert alert-danger">
+            <strong><i class="bi bi-x-circle"></i> Out of Stock:</strong> {{ out_of_stock_count }} items
+        </div>
+    </div>
+</div>
+
+<!-- Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="btn-group" role="group">
+            <a href="?filter=all" class="btn btn-outline-primary {% if not request.GET.filter or request.GET.filter == 'all' %}active{% endif %}">
+                All Items
+            </a>
+            <a href="?filter=low" class="btn btn-outline-warning {% if request.GET.filter == 'low' %}active{% endif %}">
+                Low Stock
+            </a>
+            <a href="?filter=out" class="btn btn-outline-danger {% if request.GET.filter == 'out' %}active{% endif %}">
+                Out of Stock
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Category</th>
+                        <th>Current Stock</th>
+                        <th>Unit</th>
+                        <th>Reorder Level</th>
+                        <th>Status</th>
+                        <th>Last Updated</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stock in stocks %}
+                    <tr>
+                        <td><strong>{{ stock.menu_item.name }}</strong></td>
+                        <td>{{ stock.menu_item.category.name }}</td>
+                        <td>
+                            <strong class="{% if stock.is_out_of_stock %}text-danger{% elif stock.is_low_stock %}text-warning{% else %}text-success{% endif %}">
+                                {{ stock.quantity }}
+                            </strong>
+                        </td>
+                        <td>{{ stock.unit }}</td>
+                        <td>{{ stock.reorder_level }}</td>
+                        <td>
+                            {% if stock.is_out_of_stock %}
+                            <span class="badge bg-danger">Out of Stock</span>
+                            {% elif stock.is_low_stock %}
+                            <span class="badge bg-warning">Low Stock</span>
+                            {% else %}
+                            <span class="badge bg-success">In Stock</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ stock.last_restocked|date:"M d, H:i" }}</td>
+                        <td>
+                            <a href="{% url 'inventory:stock_update' stock.pk %}" class="btn btn-sm btn-warning btn-action">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">No stock items found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

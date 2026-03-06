@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+
+{% block title %}Waiter Performance - Golden Marvel POS{% endblock %}
+{% block page_title %}Waiter Performance Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-people"></i> Waiter Performance</h4>
+</div>
+
+<!-- Date Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Period</label>
+                {{ form.period }}
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-primary w-100" style="margin-top: 32px;">
+                    <i class="bi bi-search"></i> Generate Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Waiter Stats -->
+<div class="row">
+    {% for stat in waiter_stats %}
+    <div class="col-md-6 mb-3">
+        <div class="card {% if stat.is_best %}border-warning border-3{% endif %}">
+            <div class="card-body">
+                {% if stat.is_best %}
+                <div class="text-center mb-2">
+                    <span class="badge bg-warning text-dark fs-6">
+                        <i class="bi bi-trophy"></i> Best Performer!
+                    </span>
+                </div>
+                {% endif %}
+                
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center me-3" 
+                         style="width: 60px; height: 60px; font-size: 24px;">
+                        <i class="bi bi-person"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ stat.waiter.get_full_name|default:stat.waiter.username }}</h5>
+                        <small class="text-muted">{{ stat.waiter.username }}</small>
+                    </div>
+                </div>
+                
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="fs-4 fw-bold text-primary">{{ stat.total_orders }}</div>
+                        <small class="text-muted">Orders</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-4 fw-bold text-success">KSH {{ stat.total_sales|floatformat:0 }}</div>
+                        <small class="text-muted">Sales</small>
+                    </div>
+                    <div class="col-4">
+                        <div class="fs-4 fw-bold text-info">KSH {{ stat.avg_order_value|floatformat:0 }}</div>
+                        <small class="text-muted">Avg Order</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">No waiter data for selected period</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

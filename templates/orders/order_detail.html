@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+
+{% block title %}Order #{{ order.order_number }} - Golden Marvel POS{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row mb-3">
+        <div class="col">
+            <a href="{% url 'orders:order_list' %}" class="btn btn-outline-light">
+                <i class="bi bi-arrow-left"></i> Back to Orders
+            </a>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-receipt"></i> Order #{{ order.order_number }}
+                        </h5>
+                        <span class="badge bg-{{ order.status|lower }} fs-6">
+                            {{ order.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Order Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p class="mb-1">
+                                <strong>Customer:</strong> 
+                                {{ order.customer_name|default:"Walk-in" }}
+                            </p>
+                            <p class="mb-1">
+                                <strong>Table:</strong> 
+                                {{ order.table_number|default:"-" }}
+                            </p>
+                            <p class="mb-1">
+                                <strong>Waiter:</strong> 
+                                {{ order.waiter.get_full_name }}
+                            </p>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <p class="mb-1">
+                                <strong>Date:</strong> 
+                                {{ order.created_at|date:"M d, Y" }}
+                            </p>
+                            <p class="mb-1">
+                                <strong>Time:</strong> 
+                                {{ order.created_at|time:"H:i" }}
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <!-- Order Items -->
+                    <h6 class="mb-3">Order Items:</h6>
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-center">Qty</th>
+                                    <th class="text-end">Price</th>
+                                    <th class="text-end">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in order.items.all %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ item.menu_item.name }}</strong>
+                                        {% if item.notes %}
+                                        <br>
+                                        <small class="text-muted">{{ item.notes }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">{{ item.quantity }}</td>
+                                    <td class="text-end">KSh {{ item.unit_price|floatformat:0 }}</td>
+                                    <td class="text-end">KSh {{ item.total|floatformat:0 }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="3" class="text-end"><strong>Subtotal:</strong></td>
+                                    <td class="text-end"><strong>KSh {{ order.subtotal|floatformat:0 }}</strong></td>
+                                </tr>
+                                {% if order.tax > 0 %}
+                                <tr>
+                                    <td colspan="3" class="text-end">Tax:</td>
+                                    <td class="text-end">KSh {{ order.tax|floatformat:0 }}</td>
+                                </tr>
+                                {% endif %}
+                                <tr class="table-active">
+                                    <td colspan="3" class="text-end"><h5 class="mb-0">Total:</h5></td>
+                                    <td class="text-end"><h5 class="mb-0 text-success">KSh {{ order.total|floatformat:0 }}</h5></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Actions Sidebar -->
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-header">
+                    <i class="bi bi-gear"></i> Actions
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if order.status != 'COMPLETED' %}
+                        <a href="{% url 'payments:process_payment' order.id %}" 
+                           class="btn btn-success">
+                            <i class="bi bi-cash"></i> Process Payment
+                        </a>
+                        {% endif %}
+                        
+                        <a href="{% url 'orders:kitchen_ticket' order.pk %}" 
+                           target="_blank"
+                           class="btn btn-primary">
+                            <i class="bi bi-printer"></i> Kitchen Ticket
+                        </a>
+                        
+                        {% if order.status == 'COMPLETED' %}
+                        <a href="{% url 'orders:receipt' order.pk %}" 
+                           target="_blank"
+                           class="btn btn-primary">
+                            <i class="bi bi-receipt"></i> Print Receipt
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Payment Info -->
+            {% if order.payments.exists %}
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-credit-card"></i> Payment Details
+                </div>
+                <div class="card-body">
+                    {% for payment in order.payments.all %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong>{{ payment.get_payment_method_display }}</strong>
+                            <span class="text-success">KSh {{ payment.amount|floatformat:0 }}</span>
+                        </div>
+                        
+                        {% if payment.payment_method == 'CASH' and payment.change_given %}
+                        <small class="text-muted">
+                            Tendered: KSh {{ payment.amount_tendered|floatformat:0 }}<br>
+                            Change: KSh {{ payment.change_given|floatformat:0 }}
+                        </small>
+                        {% endif %}
+                        
+                        {% if payment.payment_method == 'MPESA' %}
+                        <small class="text-muted">
+                            Code: {{ payment.mpesa_transaction_code }}<br>
+                            Phone: {{ payment.mpesa_phone_number }}
+                        </small>
+                        {% endif %}
+                        
+                        {% if payment.payment_method == 'CREDIT' %}
+                        <small class="text-muted">
+                            Customer: {{ payment.credit_customer.name }}
+                        </small>
+                        {% endif %}
+                        
+                        <hr>
+                        <small class="text-muted">
+                            Processed by: {{ payment.processed_by.get_full_name }}<br>
+                            Time: {{ payment.created_at|date:"M d, Y H:i" }}
+                        </small>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .badge.bg-pending { background-color: #ffc107 !important; }
+    .badge.bg-in_kitchen { background-color: #17a2b8 !important; }
+    .badge.bg-ready { background-color: #28a745 !important; }
+    .badge.bg-completed { background-color: #6c757d !important; }
+    .badge.bg-cancelled { background-color: #dc3545 !important; }
+</style>
+{% endblock %}

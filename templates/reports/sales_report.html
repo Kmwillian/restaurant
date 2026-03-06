@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+
+{% block title %}Sales Report - Golden Marvel POS{% endblock %}
+{% block page_title %}Sales Report{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h4><i class="bi bi-graph-up"></i> Sales Analytics</h4>
+    <a href="{% url 'reports:waiter_performance' %}" class="btn btn-primary">
+        <i class="bi bi-people"></i> Waiter Performance
+    </a>
+</div>
+
+<!-- Date Filter -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Period</label>
+                {{ form.period }}
+            </div>
+            <div class="col-md-3" id="customDates" style="display:none;">
+                <label class="form-label">Start Date</label>
+                {{ form.start_date }}
+            </div>
+            <div class="col-md-3" id="customDatesEnd" style="display:none;">
+                <label class="form-label">End Date</label>
+                {{ form.end_date }}
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Generate Report
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card" style="--bg-start: #28a745; --bg-end: #20873a;">
+            <i class="bi bi-cash-stack fs-1 mb-2"></i>
+            <div class="value">KSH {{ total_sales|floatformat:0 }}</div>
+            <div class="label">Total Sales</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card" style="--bg-start: #D4AF37; --bg-end: #B8860B;">
+            <i class="bi bi-receipt fs-1 mb-2"></i>
+            <div class="value">{{ total_orders }}</div>
+            <div class="label">Total Orders</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card" style="--bg-start: #17a2b8; --bg-end: #138496;">
+            <i class="bi bi-graph-up-arrow fs-1 mb-2"></i>
+            <div class="value">KSH {{ average_order|floatformat:0 }}</div>
+            <div class="label">Average Order</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="stat-card" style="--bg-start: #6c757d; --bg-end: #495057;">
+            <i class="bi bi-calendar-range fs-1 mb-2"></i>
+            <div class="value">{{ start_date|date:"M d" }} - {{ end_date|date:"M d" }}</div>
+            <div class="label">Period</div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Methods -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart"></i> Payment Methods
+            </div>
+            <div class="card-body">
+                <canvas id="paymentChart"></canvas>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-trophy"></i> Top Selling Items
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Item</th>
+                                <th>Qty Sold</th>
+                                <th>Revenue</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in top_items|slice:":10" %}
+                            <tr>
+                                <td>{{ item.menu_item__name }}</td>
+                                <td><strong>{{ item.quantity_sold }}</strong></td>
+                                <td>KSH {{ item.revenue|floatformat:0 }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Show/hide custom date fields
+document.querySelector('select[name="period"]')?.addEventListener('change', function() {
+    const customDates = document.getElementById('customDates');
+    const customDatesEnd = document.getElementById('customDatesEnd');
+    if (this.value === 'custom') {
+        customDates.style.display = 'block';
+        customDatesEnd.style.display = 'block';
+    } else {
+        customDates.style.display = 'none';
+        customDatesEnd.style.display = 'none';
+    }
+});
+
+// Payment methods chart
+{% if payment_breakdown %}
+const ctx = document.getElementById('paymentChart');
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: [{% for p in payment_breakdown %}'{{ p.payment_method|title }}',{% endfor %}],
+        datasets: [{
+            data: [{% for p in payment_breakdown %}{{ p.total }},{% endfor %}],
+            backgroundColor: ['#28a745', '#ffc107', '#17a2b8']
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+{% endif %}
+</script>
+{% endblock %}
+{% endblock %}
+
